@@ -8,7 +8,8 @@ window.onload = function () {
     let scrollRemainder = 0;
     let toastTimer = null;
     let currentTitle = "Guided Reading & Teleprompter Script";
-    let currentRawText = "Welcome to your clean, distraction-free reading page. Hover your mouse over the **bottom edge of the screen** at any time to reveal the control bar, adjust your scroll speed, or paste your own text.\n\n1. **Column Alignment:** Notice how this numbered sentence wraps cleanly underneath the start of the text rather than underneath the number itself.\n2. **Adjustable Timing:** Use the **−** and **+** buttons for fine control, or click **Slow**, **Medium**, **Fast**, and **Turbo** to jump straight to a preset speed.\n3. **Keyboard Shortcut:** Press the **Spacebar** at any time to start or pause scrolling without even touching your mouse.\n4. **Custom Logo:** Click the **Insert Logo** box at the top of the page to upload your own centered emblem or brand graphic.\n5. **Inline Bold Emphasis:** Wrap any word or phrase in double asterisks inside **Edit Text** to highlight important speaking cues.\n6. **Smooth 60fps Engine:** Sub-pixel accumulation keeps even the slowest speeds gliding smoothly without jitter.\n7. **Auto-Loop Mode:** Turn on **Loop** to automatically jump back to the top once you reach the end of the document.\n8. **Manual Override:** Scroll with your mouse wheel or trackpad whenever you need to pause and reread a section.\n9. **Clean White Canvas:** Designed with a pure white background and high-contrast typography for effortless legibility.\n10. **Double-Digit Alignment:** Even when your list reaches **10.** or **100.**, every single line stays locked in the exact same vertical column.";
+    let baseTextColor = "black";
+    let currentRawText = "Welcome to your clean, distraction-free reading page. Hover your mouse over the **bottom edge of the screen** at any time to reveal the control bar, adjust your scroll speed, or paste your own text.\n\n1. **Column Alignment:** Notice how this numbered sentence wraps cleanly underneath the start of the text rather than underneath the number itself.\n2. **Adjustable Timing:** Use the **−** and **+** buttons for fine control, or click **Slow**, **Medium**, **Fast**, and **Turbo** to jump straight to a preset speed.\n3. **Keyboard Shortcut:** Press the **Spacebar** at any time to start or pause scrolling without even touching your mouse.\n4. **Custom Logo:** Click the **Insert Logo** box at the top of the page to upload your own centered emblem or brand graphic.\n5. **Bold & Red Emphasis:** Wrap words in double asterisks for **bold**, or use [red]red text[/red] (and even [red]**bold red cues**[/red]) inside **Edit Text**.\n6. **Smooth 60fps Engine:** Sub-pixel accumulation keeps even the slowest speeds gliding smoothly without jitter.\n7. **Auto-Loop Mode:** Turn on **Loop** to automatically jump back to the top once you reach the end of the document.\n8. **Manual Override:** Scroll with your mouse wheel or trackpad whenever you need to pause and reread a section.\n9. **Clean White Canvas:** Designed with a pure white background and high-contrast typography for effortless legibility.\n10. **Double-Digit Alignment:** Even when your list reaches **10.** or **100.**, every single line stays locked in the exact same vertical column.";
 
     const progressBar = document.getElementById('progress-bar');
     const toastEl = document.getElementById('toast');
@@ -90,18 +91,29 @@ window.onload = function () {
         if (reason) showToast(reason);
     }
     function appendFormattedText(el, text) {
-        text.split(/(\*\*[^*]+\*\*)/g).forEach(function (part) {
-            if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        const tokenRegex = /(\[red\][\s\S]*?\[\/red\]|\*\*[^*]+\*\*)/gi;
+        text.split(tokenRegex).forEach(function (part) {
+            if (!part) return;
+            if (/^\[red\][\s\S]*\[\/red\]$/i.test(part)) {
+                const sp = document.createElement('span');
+                sp.className = 'text-red-600';
+                appendFormattedText(sp, part.slice(5, -6));
+                el.appendChild(sp);
+            } else if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
                 const s = document.createElement('strong');
-                s.className = 'font-semibold text-neutral-950';
-                s.textContent = part.slice(2, -2);
+                s.className = 'font-semibold';
+                appendFormattedText(s, part.slice(2, -2));
                 el.appendChild(s);
-            } else if (part) el.appendChild(document.createTextNode(part));
+            } else {
+                el.appendChild(document.createTextNode(part));
+            }
         });
     }
     function renderContent() {
         docTitleEl.textContent = currentTitle || 'Untitled Document';
         docContentEl.innerHTML = '';
+        docContentEl.classList.toggle('text-red-600', baseTextColor === 'red');
+        docContentEl.classList.toggle('text-neutral-800', baseTextColor !== 'red');
         const listRegex = /^\s*(\d+[.)]|[-*•])\s+(.*)$/;
         currentRawText.split(/\r?\n/).forEach(function (line) {
             const t = line.trim();
