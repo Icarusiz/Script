@@ -1,62 +1,41 @@
-/* AutoScroll Studio — Custom Stylesheet */
-
-:root {
-    --bg-page: #ffffff;
-    --ink: #1a1a1a;
-    --muted: #666666;
+/* AutoScroll Studio - styles.css */
+html, body {
+    background-color: #ffffff;
+    color: #171717;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
 }
 
-body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: var(--bg-page);
-    color: var(--ink);
-}
-
-/* Top Scroll Progress Bar */
-.progress-bar {
-    height: 100%;
-    width: 0;
-    background-color: var(--ink);
-    transition: width 75ms ease-out;
-}
-
-/* Floating Toast Notification */
-.toast-container {
-    position: fixed;
-    top: 1.25rem;
-    right: 1.25rem;
-    z-index: 50;
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(-8px);
-    transition: opacity 300ms ease, transform 300ms ease;
-}
-
-.toast-container.visible {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-/* Floating Control Dock Shadow */
-.control-dock {
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-}
-
-/* Two-Column Hanging Indent for Numbered & Bullet Lists */
-.list-row {
+.list-item-grid {
     display: grid;
     grid-template-columns: 3rem 1fr;
-    gap: 0.75rem;
+    column-gap: 0.5rem;
     align-items: baseline;
 }
 
 .list-marker {
     font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: #525252;
     text-align: right;
+    padding-right: 0.25rem;
     user-select: none;
 }
 
-.list-body {
-    color: var(--ink);
-    line-height: 2rem;
+.list-content {
+    min-width: 0;
+    word-wrap: break-word;
+}
+
+.control-dock {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+}
+
+.toast-visible {
+    opacity: 1 !important;
+    transform: translate(-50%, 0) !important;
+    pointer-events: auto !important;
 }
