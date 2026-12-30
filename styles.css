@@ -1,0 +1,62 @@
+/* AutoScroll Studio — Custom Stylesheet */
+
+:root {
+    --bg-page: #ffffff;
+    --ink: #1a1a1a;
+    --muted: #666666;
+}
+
+body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-page);
+    color: var(--ink);
+}
+
+/* Top Scroll Progress Bar */
+.progress-bar {
+    height: 100%;
+    width: 0;
+    background-color: var(--ink);
+    transition: width 75ms ease-out;
+}
+
+/* Floating Toast Notification */
+.toast-container {
+    position: fixed;
+    top: 1.25rem;
+    right: 1.25rem;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 300ms ease, transform 300ms ease;
+}
+
+.toast-container.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Floating Control Dock Shadow */
+.control-dock {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+}
+
+/* Two-Column Hanging Indent for Numbered & Bullet Lists */
+.list-row {
+    display: grid;
+    grid-template-columns: 3rem 1fr;
+    gap: 0.75rem;
+    align-items: baseline;
+}
+
+.list-marker {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    user-select: none;
+}
+
+.list-body {
+    color: var(--ink);
+    line-height: 2rem;
+}

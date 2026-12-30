@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoScroll Studio — Adjustable Teleprompter & Reader</title>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS + Custom Stylesheet -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-white text-[#1a1a1a] antialiased selection:bg-neutral-200 selection:text-black">
+
+    <!-- Top Scroll Progress Bar -->
+    <div class="fixed top-0 left-0 w-full h-1 bg-neutral-100 z-50">
+        <div id="progressBar" class="progress-bar"></div>
+    </div>
+
+    <!-- Floating Status Toast -->
+    <div id="toast" class="toast-container">
+        <div class="bg-[#1a1a1a] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+            <span id="toastDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toastMessage">Autoscroll started</span>
+        </div>
+    </div>
+
+    <!-- Main Scrollable Content Area -->
+    <main class="max-w-3xl mx-auto px-6 sm:px-8 pt-14 pb-56">
+        <header class="border-b border-neutral-200 pb-8 mb-10 flex flex-col items-center text-center gap-5">
+            <!-- Centered Insertable Logo -->
+            <div class="w-full flex flex-col items-center justify-center">
+                <input id="logoInput" type="file" accept="image/*" class="hidden">
+                <button id="logoPlaceholder" type="button" title="Click to insert a logo image"
+                    class="group inline-flex flex-col items-center justify-center gap-1.5 px-6 py-4 rounded-2xl border-2 border-dashed border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50 transition-all cursor-pointer">
+                    <svg class="w-6 h-6 text-neutral-400 group-hover:text-[#1a1a1a] transition-colors" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <span class="text-xs font-medium text-neutral-500 group-hover:text-[#1a1a1a] transition-colors">Insert Logo</span>
+                </button>
+                <div id="logoPreviewWrapper" class="hidden relative group flex-col items-center">
+                    <img id="logoImage" src="" alt="Custom Logo"
+                        class="max-h-24 sm:max-h-28 max-w-full w-auto h-auto object-contain rounded-xl cursor-pointer"
+                        title="Click to change logo">
+                    <div class="mt-2 flex items-center gap-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        <button id="changeLogoBtn" type="button"
+                            class="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-[11px] font-medium text-neutral-700 transition-colors cursor-pointer">Change</button>
+                        <button id="removeLogoBtn" type="button"
+                            class="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-red-50 hover:text-red-600 text-[11px] font-medium text-neutral-500 transition-colors cursor-pointer">Remove</button>
+                    </div>
+                </div>
+            </div>
+
+            <h1 id="documentTitle" class="text-3xl sm:text-4xl font-bold tracking-tight text-[#1a1a1a] leading-tight"></h1>
+
+            <div class="text-xs text-neutral-500 flex items-center justify-center gap-3">
+                <span class="px-2.5 py-1 rounded-full bg-neutral-100 border border-neutral-200 font-medium text-neutral-700">
+                    Press <kbd class="font-mono font-bold">Space</kbd> to Play/Pause
+                </span>
+            </div>
+        </header>
+
+        <article id="readingContent" class="space-y-6 text-lg sm:text-[19px] leading-relaxed text-[#1a1a1a]"></article>
+
+        <div class="mt-16 pt-8 border-t border-neutral-200 text-center text-sm text-neutral-400">
+            End of Document
+        </div>
+    </main>
+
+    <!-- Floating Bottom Control Bar -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-4xl z-40">
+        <div class="control-dock bg-white/95 backdrop-blur-md border border-neutral-200 rounded-2xl p-3 sm:p-4">
+            <div class="flex flex-col lg:flex-row items-center justify-between gap-3">
+                <!-- Playback Controls -->
+                <div class="flex items-center gap-2 w-full lg:w-auto justify-between lg:justify-start">
+                    <div class="flex items-center gap-2">
+                        <button id="playPauseBtn" type="button"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1a1a1a] hover:bg-neutral-800 active:scale-[0.98] text-white text-sm font-semibold transition-all cursor-pointer min-w-[118px] shadow-sm">
+                            <svg id="playIcon" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            <svg id="pauseIcon" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                            <span id="playPauseLabel">Start</span>
+                        </button>
+                        <button id="resetBtn" type="button" title="Back to Top"
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 active:scale-[0.98] text-[#1a1a1a] text-sm font-medium transition-all cursor-pointer border border-neutral-200">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                            </svg>
+                            <span class="hidden sm:inline">Top</span>
+                        </button>
+                    </div>
+                    <div class="flex lg:hidden items-center gap-1.5">
+                        <button id="loopBtnMobile" type="button" title="Toggle Auto-Loop"
+                            class="p-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-600 transition-all cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                        </button>
+                        <button id="editBtnMobile" type="button" title="Edit or Paste Text"
+                            class="p-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-[#1a1a1a] transition-all cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Adjustable Timing Controls -->
+                <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 w-full lg:w-auto">
+                    <div class="flex items-center bg-neutral-50 border border-neutral-200 rounded-xl p-1">
+                        <button id="slowerBtn" type="button" title="Slower"
+                            class="w-9 h-9 rounded-lg bg-white hover:bg-neutral-100 active:scale-95 border border-neutral-200 flex items-center justify-center text-[#1a1a1a] font-bold text-lg transition-all cursor-pointer">&minus;</button>
+                        <div class="px-3 text-center min-w-[116px]">
+                            <div id="speedReadout" class="text-xs font-bold text-[#1a1a1a] leading-tight">60 px/s</div>
+                            <div id="intervalReadout" class="text-[10px] font-medium text-neutral-500 leading-tight mt-0.5">16.7 ms/px</div>
+                        </div>
+                        <button id="fasterBtn" type="button" title="Faster"
+                            class="w-9 h-9 rounded-lg bg-white hover:bg-neutral-100 active:scale-95 border border-neutral-200 flex items-center justify-center text-[#1a1a1a] font-bold text-lg transition-all cursor-pointer">+</button>
+                    </div>
+
+                    <div class="flex items-center gap-1 bg-neutral-50 border border-neutral-200 rounded-xl p-1">
+                        <button type="button" data-preset="25" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-[#1a1a1a] hover:bg-white transition-all cursor-pointer">Slow</button>
+                        <button type="button" data-preset="60" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-[#1a1a1a] hover:bg-white transition-all cursor-pointer">Medium</button>
+                        <button type="button" data-preset="120" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-[#1a1a1a] hover:bg-white transition-all cursor-pointer">Fast</button>
+                        <button type="button" data-preset="220" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-[#1a1a1a] hover:bg-white transition-all cursor-pointer">Turbo</button>
+                    </div>
+                </div>
+
+                <!-- Desktop Utilities -->
+                <div class="hidden lg:flex items-center gap-2">
+                    <button id="loopBtn" type="button" title="Auto-loop back to top"
+                        class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-600 text-xs font-medium transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span>Loop</span>
+                    </button>
+                    <button id="editBtn" type="button" title="Edit or paste your own text"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-[#1a1a1a] text-xs font-semibold transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        <span>Edit Text</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit / Paste Text Modal -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+        <div class="bg-white border border-neutral-200 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-[#1a1a1a]">Edit / Paste Your Text</h2>
+                    <p class="text-xs text-neutral-500">Paste lyrics, a speech, or an article to use as a teleprompter.</p>
+                </div>
+                <button id="closeModalBtn" type="button" class="p-2 rounded-lg text-neutral-400 hover:text-[#1a1a1a] hover:bg-neutral-100 transition-colors cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-6 flex-1 overflow-y-auto space-y-4">
+                <div>
+                    <label for="customTitleInput" class="block text-xs font-semibold text-neutral-700 mb-1.5">Document Title</label>
+                    <input id="customTitleInput" type="text" placeholder="Enter a title..."
+                        class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm text-[#1a1a1a] focus:outline-none focus:ring-2 focus:ring-[#1a1a1a] focus:border-transparent">
+                </div>
+                <div>
+                    <label for="customTextInput" class="block text-xs font-semibold text-neutral-700 mb-1.5">Content</label>
+                    <textarea id="customTextInput" rows="12" placeholder="Paste your script, lyrics, or article here..."
+                        class="w-full px-3.5 py-3 rounded-xl border border-neutral-300 text-sm text-[#1a1a1a] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1a1a1a] focus:border-transparent resize-y"></textarea>
+                    <p class="mt-2 text-xs text-neutral-500">
+                        <span class="font-semibold text-neutral-700">Tip:</span> Lines starting with <code>1.</code>, <code>2.</code>, <code>3.</code> or <code>-</code>, <code>*</code> align into columns. Wrap words in <code>**double asterisks**</code> for <strong>bold</strong>.
+                    </p>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-neutral-200 bg-neutral-50 flex flex-wrap items-center justify-between gap-3">
+                <button id="restoreSampleBtn" type="button"
+                    class="px-3.5 py-2 rounded-xl text-xs font-medium text-neutral-600 hover:text-[#1a1a1a] hover:bg-neutral-200 transition-colors cursor-pointer">Restore Sample Article</button>
+                <div class="flex items-center gap-2">
+                    <button id="cancelModalBtn" type="button"
+                        class="px-4 py-2 rounded-xl border border-neutral-300 bg-white hover:bg-neutral-100 text-xs font-semibold text-neutral-700 transition-colors cursor-pointer">Cancel</button>
+                    <button id="applyTextBtn" type="button"
+                        class="px-5 py-2 rounded-xl bg-[#1a1a1a] hover:bg-neutral-800 text-xs font-semibold text-white transition-colors cursor-pointer shadow-sm">Apply Text</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js" defer></script>
+</body>
+</html>
