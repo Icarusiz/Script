@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoScroll Studio — Adjustable Teleprompter & Reader</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        ink: '#1a1a1a',
+                        muted: '#666666',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#ffffff] text-[#1a1a1a] font-sans antialiased selection:bg-neutral-200 selection:text-black">
+
+    <!-- Top Scroll Progress Bar -->
+    <div class="fixed top-0 left-0 w-full h-1 bg-neutral-100 z-50">
+        <div id="progressBar" class="h-full bg-[#1a1a1a] w-0 transition-[width] duration-75 ease-out"></div>
+    </div>
+
+    <!-- Subtle Status Toast Notification (replaces alert) -->
+    <div id="toast" class="fixed top-5 right-5 z-50 pointer-events-none opacity-0 translate-y-[-8px] transition-all duration-300">
+        <div class="bg-[#1a1a1a] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+            <span id="toastDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toastMessage">Autoscroll started</span>
+        </div>
+    </div>
+
+    <!-- Main Scrollable Content Area -->
+    <main class="max-w-3xl mx-auto px-6 sm:px-8 pt-14 pb-56">
+        <!-- Minimal Centered Header with Insertable Logo -->
+        <header class="border-b border-neutral-200 pb-8 mb-10 flex flex-col items-center text-center gap-5">
+            <!-- Centered Insertable Logo Area -->
+            <div class="w-full flex flex-col items-center justify-center">
+                <input id="logoInput" type="file" accept="image/*" class="hidden">
+
+                <!-- Empty Logo Placeholder (Click to Insert) -->
+                <button id="logoPlaceholder" type="button" title="Click to insert a logo image"
+                    class="group inline-flex flex-col items-center justify-center gap-1.5 px-6 py-4 rounded-2xl border-2 border-dashed border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50 transition-all cursor-pointer">
+                    <svg class="w-6 h-6 text-neutral-400 group-hover:text-[#1a1a1a] transition-colors" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <span class="text-xs font-medium text-neutral-500 group-hover:text-[#1a1a1a] transition-colors">Insert Logo</span>
+                </button>
+
+                <!-- Uploaded Logo Preview -->
+                <div id="logoPreviewWrapper" class="hidden relative group flex-col items-center">
+                    <img id="logoImage" src="" alt="Custom Logo"
+                        class="max-h-24 sm:max-h-28 max-w-full w-auto h-auto object-contain rounded-xl cursor-pointer"
+                        title="Click to change logo">
+                    <div class="mt-2 flex items-center gap-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        <button id="changeLogoBtn" type="button"
+                            class="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-[11px] font-medium text-neutral-700 transition-colors cursor-pointer">
+                            Change
+                        </button>
+                        <button id="removeLogoBtn" type="button"
+                            class="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-red-50 hover:text-red-600 text-[11px] font-medium text-neutral-500 transition-colors cursor-pointer">
+                            Remove
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Document Title -->
+            <h1 id="documentTitle" class="text-3xl sm:text-4xl font-bold tracking-tight text-[#1a1a1a] leading-tight">
+                The Art of Paced Reading &amp; Effortless Flow
+            </h1>
+
+            <!-- Keyboard Shortcut Hint -->
+            <div class="text-xs text-neutral-500 flex items-center justify-center gap-3">
+                <span class="px-2.5 py-1 rounded-full bg-neutral-100 border border-neutral-200 font-medium text-neutral-700">
+                    Press <kbd class="font-mono font-bold">Space</kbd> to Play/Pause
+                </span>
+            </div>
+        </header>
+
+        <!-- Dynamic Article / Teleprompter Content Container -->
+        <article id="readingContent" class="space-y-6 text-lg sm:text-[19px] leading-relaxed text-[#1a1a1a]">
+            <!-- Sample content populated by JS on load -->
+        </article>
+
+        <!-- End of Document Marker -->
+        <div class="mt-16 pt-8 border-t border-neutral-200 text-center text-sm text-neutral-400">
+            End of Document
+        </div>
+    </main>
+
+    <!-- Floating Bottom Control Bar -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-4xl z-40">
+        <div class="bg-white/95 backdrop-blur-md border border-neutral-200 shadow-[0_8px_30px_rgb(0,0,0,0.08)] rounded-2xl p-3 sm:p-4">
+            <div class="flex flex-col lg:flex-row items-center justify-between gap-3">
+
+                <!-- Left: Primary Playback Controls -->
+                <div class="flex items-center gap-2 w-full lg:w-auto justify-between lg:justify-start">
+                    <div class="flex items-center gap-2">
+                        <!-- Start / Pause Button -->
+                        <button id="playPauseBtn" type="button"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1a1a1a] hover:bg-neutral-800 active:scale-[0.98] text-white text-sm font-semibold transition-all cursor-pointer min-w-[118px] shadow-sm">
+                            <!-- Play Icon -->
+                            <svg id="playIcon" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                            <!-- Pause Icon (hidden by default) -->
+                            <svg id="pauseIcon" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24">
+                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                            </svg>
+                            <span id="playPauseLabel">Start</span>
+                        </button>
+
+                        <!-- Reset / Back to Top Button -->
+                        <button id="resetBtn" type="button" title="Back to Top"
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 active:scale-[0.98] text-[#1a1a1a] text-sm font-medium transition-all cursor-pointer border border-neutral-200">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                            </svg>
+                            <span class="hidden sm:inline">Top</span>
+                        </button>
+                    </div>
+
+                    <!-- Mobile-only Utility Buttons -->
+                    <div class="flex lg:hidden items-center gap-1.5">
+                        <button id="loopBtnMobile" type="button" title="Toggle Auto-Loop"
+                            class="p-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-600 transition-all cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                        </button>
+                        <button id="editBtnMobile" type="button" title="Edit or Paste Text"
+                            class="p-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-[#1a1a1a] transition-all cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Center: Adjustable Timing Configuration -->
+                <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 w-full lg:w-auto">
+                    <!-- Fine-tune Stepper (- / Readout / +) -->
+                    <div class="flex items-center bg-neutral-50 border border-neutral-200 rounded-xl p-1">
+                        <button id="slowerBtn" type="button" title="Slower (Increase interval)"
+                            class="w-9 h-9 rounded-lg bg-white hover:bg-neutral-100 active:scale-95 border border-neutral-200 flex items-center justify-center text-[#1a1a1a] font-bold text-lg transition-all cursor-pointer shadow-2xs">
+                            &minus;
+                        </button>
+                        <div class="px-3 text-center min-w-[116px]">
+                            <div id="speedReadout" class="text-xs font-bold text-[#1a1a1a] leading-tight">60 px/s</div>
+                            <div id="intervalReadout" class="text-[10px] font-medium text-neutral-500 leading-tight mt-0.5">16.7 ms/px</div>
+                        </div>
+                        <button id="fasterBtn" type="button" title="Faster (Decrease interval)"
+                            class="w-9 h-9 rounded-lg bg-white hover:bg-neutral-100 active:scale-95 border border-neutral-200 flex items-center justify-center text-[#1a1a1a] font-bold text-lg transition-all cursor-pointer shadow-2xs">
+                            +
+                        </button>
+                    </div>
+
+                    <!-- Quick Preset Buttons -->
+                    <div class="flex items-center gap-1 bg-neutral-50 border border-neutral-200 rounded-xl p-1">
+                        <button type="button" data-preset="25" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-[#1a1a1a] hover:bg-white transition-all cursor-pointer">Slow</button>
+                        <button type="button" data-preset="60" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-[#1a1a1a] hover:bg-white transition-all cursor-pointer">Medium</button>
+                        <button type="button" data-preset="120" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-[#1a1a1a] hover:bg-white transition-all cursor-pointer">Fast</button>
+                        <button type="button" data-preset="220" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-[#1a1a1a] hover:bg-white transition-all cursor-pointer">Turbo</button>
+                    </div>
+                </div>
+
+                <!-- Right: Desktop Utility Controls (Loop & Edit Text) -->
+                <div class="hidden lg:flex items-center gap-2">
+                    <button id="loopBtn" type="button" title="Auto-loop back to top when finished"
+                        class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-600 text-xs font-medium transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span>Loop</span>
+                    </button>
+
+                    <button id="editBtn" type="button" title="Edit or paste your own text"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-[#1a1a1a] text-xs font-semibold transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        <span>Edit Text</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit / Paste Text Modal -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+        <div class="bg-white border border-neutral-200 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-[#1a1a1a]">Edit / Paste Your Text</h2>
+                    <p class="text-xs text-neutral-500">Paste lyrics, a speech, or an article to use as a teleprompter.</p>
+                </div>
+                <button id="closeModalBtn" type="button" class="p-2 rounded-lg text-neutral-400 hover:text-[#1a1a1a] hover:bg-neutral-100 transition-colors cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 flex-1 overflow-y-auto space-y-4">
+                <div>
+                    <label for="customTitleInput" class="block text-xs font-semibold text-neutral-700 mb-1.5">Document Title</label>
+                    <input id="customTitleInput" type="text" placeholder="Enter a title..."
+                        class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm text-[#1a1a1a] focus:outline-none focus:ring-2 focus:ring-[#1a1a1a] focus:border-transparent">
+                </div>
+                <div>
+                    <label for="customTextInput" class="block text-xs font-semibold text-neutral-700 mb-1.5">Content (separate paragraphs with blank lines)</label>
+                    <textarea id="customTextInput" rows="12" placeholder="Paste your script, lyrics, or article here..."
+                        class="w-full px-3.5 py-3 rounded-xl border border-neutral-300 text-sm text-[#1a1a1a] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1a1a1a] focus:border-transparent resize-y"></textarea>
+                    <p class="mt-2 text-xs text-neutral-500">
+                        <span class="font-semibold text-neutral-700">Tip:</span> Lines starting with <code class="px-1 py-0.5 bg-neutral-100 rounded text-neutral-700">1.</code>, <code class="px-1 py-0.5 bg-neutral-100 rounded text-neutral-700">2.</code>, <code class="px-1 py-0.5 bg-neutral-100 rounded text-neutral-700">3.</code> or <code class="px-1 py-0.5 bg-neutral-100 rounded text-neutral-700">-</code>, <code class="px-1 py-0.5 bg-neutral-100 rounded text-neutral-700">*</code> automatically align into clean columns. Wrap words in <code class="px-1 py-0.5 bg-neutral-100 rounded text-neutral-700">**double asterisks**</code> to make them <strong class="font-semibold text-neutral-700">bold</strong>.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 border-t border-neutral-200 bg-neutral-50 flex flex-wrap items-center justify-between gap-3">
+                <button id="restoreSampleBtn" type="button"
+                    class="px-3.5 py-2 rounded-xl text-xs font-medium text-neutral-600 hover:text-[#1a1a1a] hover:bg-neutral-200 transition-colors cursor-pointer">
+                    Restore Sample Article
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="cancelModalBtn" type="button"
+                        class="px-4 py-2 rounded-xl border border-neutral-300 bg-white hover:bg-neutral-100 text-xs font-semibold text-neutral-700 transition-colors cursor-pointer">
+                        Cancel
+                    </button>
+                    <button id="applyTextBtn" type="button"
+                        class="px-5 py-2 rounded-xl bg-[#1a1a1a] hover:bg-neutral-800 text-xs font-semibold text-white transition-colors cursor-pointer shadow-sm">
+                        Apply Text
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * AutoScroll Studio
+         * Smooth, delta-time requestAnimationFrame autoscroll engine with adjustable timing controls.
+         */
+
+        // Default long-form sample content showcasing intro text + aligned numbered & bullet lists (1-10)
+        const SAMPLE_TITLE = "The Art of Paced Reading & Effortless Flow";
+        const SAMPLE_TEXT = `Reading on a screen often involves a subtle, repetitive interruption: reaching for the mouse wheel, swiping a trackpad, or tapping a key every few seconds. An adjustable autoscroll system removes that friction so your eyes stay anchored while new lines arrive at a steady rhythm.
+
+## 10 Principles for Smooth Paced Reading
+
+1. Start at a comfortable baseline speed around 60 pixels per second, then use the minus (−) and plus (+) buttons to fine-tune the pace until your eyes never feel rushed or left waiting for the next line.
+2. Keep your posture relaxed and focus on the upper third of the screen. When wrapped lines stay aligned in a single vertical column, your eyes can return to the left margin effortlessly without hunting for the start of the next line.
+3. Match the speed to the complexity of the material. Dense technical documentation, study notes, or poetry benefit from a gentle drift between 20 and 40 pixels per second so you have room to absorb every detail.
+4. Use the quick presets—Slow, Medium, Fast, and Turbo—whenever you switch tasks, such as moving from careful proofreading to skimming a long transcript or practicing a keynote speech.
+5. Take advantage of the Spacebar shortcut to pause instantly whenever an idea sparks a thought, and press it again to resume right where you left off without touching the mouse.
+6. Scroll manually with your mouse wheel or trackpad at any moment to jump back and re-read a passage; the autoscroll engine will gracefully pause so you never have to fight the page for control.
+7. Enable the Loop toggle in the bottom bar when rehearsing lyrics, memorizing flashcards, or running a continuous display so the document returns smoothly to the top once it reaches the end.
+8. Paste your own scripts, checklists, or numbered outlines into the Edit Text box. Any line beginning with a number or bullet is automatically formatted with a clean hanging indent.
+9. Notice how single-digit numbers (1 through 9) and double-digit numbers (10 and above) share the exact same vertical text column, keeping long multi-line lists visually crisp and distraction-free.
+10. Combine clean typography on a pure white background with consistent vertical pacing to turn any browser window into a focused, modern teleprompter ready whenever you are.
+
+## Quick Formatting Tips
+
+- Prefix a line with "## " to create a bold section heading.
+- Start lines with "1. ", "2) ", or "10. " for automatically aligned numbered columns.
+- Start lines with "- ", "* ", or "• " for neatly aligned bullet points.
+- Wrap any word or phrase in **double asterisks** like **this** to make it bold.`;
+
+        // Application State
+        const state = {
+            isScrolling: false,
+            speedPxPerSec: 60,     // Default speed: 60 pixels per second
+            minSpeed: 10,          // Minimum speed (px/s)
+            maxSpeed: 400,         // Maximum speed (px/s)
+            speedStep: 10,         // Adjustment step for +/- buttons
+            autoLoop: false,       // Loop back to top when reaching bottom
+            lastTimestamp: null,   // Last rAF timestamp
+            virtualScrollY: 0,     // Floating-point scroll position for sub-pixel smoothness
+            rafId: null,           // Current requestAnimationFrame ID
+            toastTimer: null,      // Timer for hiding toast
+            isModalOpen: false,    // Track if Edit Text modal is open
+            rawText: SAMPLE_TEXT,  // Preserve raw user text for editing
+            logoObjectUrl: null    // Track uploaded logo object URL for cleanup
+        };
+
+        // Cached DOM Elements
+        const els = {
+            progressBar: document.getElementById('progressBar'),
+            toast: document.getElementById('toast'),
+            toastDot: document.getElementById('toastDot'),
+            toastMessage: document.getElementById('toastMessage'),
+            logoInput: document.getElementById('logoInput'),
+            logoPlaceholder: document.getElementById('logoPlaceholder'),
+            logoPreviewWrapper: document.getElementById('logoPreviewWrapper'),
+            logoImage: document.getElementById('logoImage'),
+            changeLogoBtn: document.getElementById('changeLogoBtn'),
+            removeLogoBtn: document.getElementById('removeLogoBtn'),
+            documentTitle: document.getElementById('documentTitle'),
+            readingContent: document.getElementById('readingContent'),
+            playPauseBtn: document.getElementById('playPauseBtn'),
+            playIcon: document.getElementById('playIcon'),
+            pauseIcon: document.getElementById('pauseIcon'),
+            playPauseLabel: document.getElementById('playPauseLabel'),
+            resetBtn: document.getElementById('resetBtn'),
+            slowerBtn: document.getElementById('slowerBtn'),
+            fasterBtn: document.getElementById('fasterBtn'),
+            speedReadout: document.getElementById('speedReadout'),
+            intervalReadout: document.getElementById('intervalReadout'),
+            presetBtns: document.querySelectorAll('.preset-btn'),
+            loopBtn: document.getElementById('loopBtn'),
+            loopBtnMobile: document.getElementById('loopBtnMobile'),
+            editBtn: document.getElementById('editBtn'),
+            editBtnMobile: document.getElementById('editBtnMobile'),
+            editModal: document.getElementById('editModal'),
+            closeModalBtn: document.getElementById('closeModalBtn'),
+            cancelModalBtn: document.getElementById('cancelModalBtn'),
+            applyTextBtn: document.getElementById('applyTextBtn'),
+            restoreSampleBtn: document.getElementById('restoreSampleBtn'),
+            customTitleInput: document.getElementById('customTitleInput'),
+            customTextInput: document.getElementById('customTextInput')
+        };
+
+        /**
+         * Display a subtle floating toast notification.
+         */
+        function showToast(message, dotColorClass = "bg-emerald-400") {
+            if (!message) return;
+            els.toastMessage.textContent = message;
+            els.toastDot.className = `w-2 h-2 rounded-full ${dotColorClass}`;
+
+            els.toast.classList.remove('opacity-0', 'translate-y-[-8px]');
+            els.toast.classList.add('opacity-100', 'translate-y-0');
+
+            if (state.toastTimer) {
+                clearTimeout(state.toastTimer);
+            }
+            state.toastTimer = setTimeout(() => {
+                els.toast.classList.remove('opacity-100', 'translate-y-0');
+                els.toast.classList.add('opacity-0', 'translate-y-[-8px]');
+            }, 2200);
+        }
+
+        /**
+         * Update the top reading progress bar based on current scroll position.
+         */
+        function updateProgressBar() {
+            const scrollTop = window.scrollY || document.documentElement.scrollTop;
+            const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const percent = scrollableHeight > 0
+                ? Math.min(100, Math.max(0, (scrollTop / scrollableHeight) * 100))
+                : 0;
+            els.progressBar.style.width = `${percent}%`;
+        }
+
+        /**
+         * Refresh the speed readout, interval timing readout, and preset highlights.
+         */
+        function updateSpeedUI() {
+            const speed = state.speedPxPerSec;
+            const msPerPx = (1000 / speed).toFixed(1);
+
+            els.speedReadout.textContent = `${speed} px/s`;
+            els.intervalReadout.textContent = `${msPerPx} ms/px`;
+
+            els.slowerBtn.disabled = speed <= state.minSpeed;
+            els.fasterBtn.disabled = speed >= state.maxSpeed;
+            els.slowerBtn.classList.toggle('opacity-40', speed <= state.minSpeed);
+            els.fasterBtn.classList.toggle('opacity-40', speed >= state.maxSpeed);
+
+            els.presetBtns.forEach(btn => {
+                const isMatch = Number(btn.dataset.preset) === speed;
+                if (isMatch) {
+                    btn.classList.add('bg-[#1a1a1a]', 'text-white', 'shadow-xs');
+                    btn.classList.remove('text-neutral-600', 'hover:text-[#1a1a1a]', 'hover:bg-white');
+                } else {
+                    btn.classList.remove('bg-[#1a1a1a]', 'text-white', 'shadow-xs');
+                    btn.classList.add('text-neutral-600', 'hover:text-[#1a1a1a]', 'hover:bg-white');
+                }
+            });
+        }
+
+        /**
+         * Clamp and apply a new scroll speed.
+         */
+        function setSpeed(newSpeed) {
+            const clamped = Math.min(state.maxSpeed, Math.max(state.minSpeed, Math.round(newSpeed)));
+            state.speedPxPerSec = clamped;
+            updateSpeedUI();
+            showToast(`Speed set to ${clamped} px/s`, "bg-blue-400");
+        }
+
+        /**
+         * Sync Play / Pause button icon and label with scrolling state.
+         */
+        function updatePlayPauseUI() {
+            if (state.isScrolling) {
+                els.playIcon.classList.add('hidden');
+                els.pauseIcon.classList.remove('hidden');
+                els.playPauseLabel.textContent = "Pause";
+            } else {
+                els.playIcon.classList.remove('hidden');
+                els.pauseIcon.classList.add('hidden');
+                els.playPauseLabel.textContent = "Start";
+            }
+        }
+
+        /**
+         * Sync desktop and mobile Loop toggle button styles.
+         */
+        function updateLoopUI() {
+            [els.loopBtn, els.loopBtnMobile].forEach(btn => {
+                if (!btn) return;
+                if (state.autoLoop) {
+                    btn.classList.add('bg-[#1a1a1a]', 'text-white', 'border-[#1a1a1a]');
+                    btn.classList.remove('bg-white', 'hover:bg-neutral-100', 'text-neutral-600', 'border-neutral-200');
+                } else {
+                    btn.classList.remove('bg-[#1a1a1a]', 'text-white', 'border-[#1a1a1a]');
+                    btn.classList.add('bg-white', 'hover:bg-neutral-100', 'text-neutral-600', 'border-neutral-200');
+                }
+            });
+        }
+
+        /**
+         * Toggle auto-loop mode on or off.
+         */
+        function toggleLoop() {
+            state.autoLoop = !state.autoLoop;
+            updateLoopUI();
+            showToast(state.autoLoop ? "Auto-loop enabled" : "Auto-loop disabled", "bg-blue-400");
+        }
+
+        /**
+         * Frame-by-frame smooth scrolling loop using delta-time.
+         */
+        function scrollStep(timestamp) {
+            if (!state.isScrolling) return;
+
+            if (state.lastTimestamp === null) {
+                state.lastTimestamp = timestamp;
+            }
+
+            // Cap delta time to 100ms to prevent huge jumps if the browser tab was inactive
+            const deltaSec = Math.min((timestamp - state.lastTimestamp) / 1000, 0.1);
+            state.lastTimestamp = timestamp;
+
+            const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            state.virtualScrollY += state.speedPxPerSec * deltaSec;
+
+            if (state.virtualScrollY >= maxScroll) {
+                if (state.autoLoop && maxScroll > 0) {
+                    state.virtualScrollY = 0;
+                    window.scrollTo({ top: 0, behavior: 'instant' });
+                    showToast("Looping back to top", "bg-blue-400");
+                } else {
+                    window.scrollTo({ top: maxScroll, behavior: 'instant' });
+                    updateProgressBar();
+                    pauseScrolling("Reached end of document", "bg-blue-400");
+                    return;
+                }
+            } else {
+                window.scrollTo({ top: state.virtualScrollY, behavior: 'instant' });
+            }
+
+            updateProgressBar();
+            state.rafId = requestAnimationFrame(scrollStep);
+        }
+
+        /**
+         * Start smooth autoscrolling.
+         */
+        function startScrolling() {
+            const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            // If already at the bottom, restart from the top
+            if (maxScroll > 0 && window.scrollY >= maxScroll - 2) {
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            }
+
+            state.isScrolling = true;
+            state.lastTimestamp = null;
+            state.virtualScrollY = window.scrollY;
+            updatePlayPauseUI();
+            showToast("Autoscroll started", "bg-emerald-400");
+            state.rafId = requestAnimationFrame(scrollStep);
+        }
+
+        /**
+         * Pause smooth autoscrolling.
+         */
+        function pauseScrolling(message = "Autoscroll paused", dotColorClass = "bg-amber-400") {
+            state.isScrolling = false;
+            state.lastTimestamp = null;
+            if (state.rafId !== null) {
+                cancelAnimationFrame(state.rafId);
+                state.rafId = null;
+            }
+            updatePlayPauseUI();
+            if (message) {
+                showToast(message, dotColorClass);
+            }
+        }
+
+        /**
+         * Toggle between scrolling and paused states.
+         */
+        function toggleScrolling() {
+            if (state.isScrolling) {
+                pauseScrolling();
+            } else {
+                startScrolling();
+            }
+        }
+
+        /**
+         * Safely append text with inline **bold** formatting using DOM nodes (no innerHTML).
+         */
+        function appendFormattedText(container, text) {
+            const parts = text.split(/(\*\*[^*]+?\*\*)/g);
+            parts.forEach(part => {
+                if (!part) return;
+                if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+                    const strong = document.createElement('strong');
+                    strong.className = "font-bold text-[#1a1a1a]";
+                    strong.textContent = part.slice(2, -2);
+                    container.appendChild(strong);
+                } else {
+                    container.appendChild(document.createTextNode(part));
+                }
+            });
+        }
+
+        /**
+         * Render raw text into the main reading container with safe HTML escaping (textContent)
+         * and automatic 2-column CSS Grid hanging-indent alignment for numbered and bulleted lines.
+         */
+        function renderContent(title, rawText) {
+            state.rawText = rawText;
+            els.documentTitle.textContent = title || "Untitled Document";
+            els.readingContent.innerHTML = "";
+
+            const lines = rawText.split(/\r?\n/);
+            const numberedRegex = /^\s*(\d+[.)])\s+(.*)$/;
+            const bulletRegex = /^\s*([-*•])\s+(.*)$/;
+
+            lines.forEach(line => {
+                const trimmed = line.trim();
+
+                // Skip empty lines (spacing is handled by the container's space-y-6)
+                if (!trimmed) return;
+
+                // 1. Section Heading ("## Heading")
+                if (trimmed.startsWith("## ")) {
+                    const h2 = document.createElement('h2');
+                    h2.className = "text-xl sm:text-2xl font-bold text-[#1a1a1a] pt-6 pb-1 tracking-tight";
+                    h2.textContent = trimmed.replace(/^##\s+/, "");
+                    els.readingContent.appendChild(h2);
+                    return;
+                }
+
+                // 2. Numbered list item ("1. ", "2) ", "10. ")
+                const numMatch = line.match(numberedRegex);
+                if (numMatch) {
+                    const row = document.createElement('div');
+                    row.className = "grid items-baseline";
+                    row.style.gridTemplateColumns = "3rem 1fr";
+                    row.style.gap = "0.75rem";
+
+                    const numCol = document.createElement('span');
+                    numCol.className = "tabular-nums font-semibold text-neutral-500 text-right select-none";
+                    numCol.textContent = numMatch[1];
+
+                    const textCol = document.createElement('div');
+                    textCol.className = "text-[#1a1a1a] leading-8";
+                    appendFormattedText(textCol, numMatch[2]);
+
+                    row.appendChild(numCol);
+                    row.appendChild(textCol);
+                    els.readingContent.appendChild(row);
+                    return;
+                }
+
+                // 3. Bullet list item ("- ", "* ", "• ")
+                const bulletMatch = line.match(bulletRegex);
+                if (bulletMatch) {
+                    const row = document.createElement('div');
+                    row.className = "grid items-baseline";
+                    row.style.gridTemplateColumns = "3rem 1fr";
+                    row.style.gap = "0.75rem";
+
+                    const bulletCol = document.createElement('span');
+                    bulletCol.className = "font-bold text-neutral-400 text-right select-none";
+                    bulletCol.textContent = "•";
+
+                    const textCol = document.createElement('div');
+                    textCol.className = "text-[#1a1a1a] leading-8";
+                    appendFormattedText(textCol, bulletMatch[2]);
+
+                    row.appendChild(bulletCol);
+                    row.appendChild(textCol);
+                    els.readingContent.appendChild(row);
+                    return;
+                }
+
+                // 4. Regular paragraph
+                const p = document.createElement('p');
+                p.className = "text-[#1a1a1a] leading-8";
+                appendFormattedText(p, trimmed);
+                els.readingContent.appendChild(p);
+            });
+
+            updateProgressBar();
+        }
+
+        /**
+         * Open the Edit / Paste Text modal.
+         */
+        function openEditModal() {
+            if (state.isScrolling) {
+                pauseScrolling("Paused for editing", "bg-amber-400");
+            }
+            state.isModalOpen = true;
+            els.customTitleInput.value = els.documentTitle.textContent;
+            els.customTextInput.value = state.rawText;
+
+            els.editModal.classList.remove('hidden');
+            els.editModal.classList.add('flex');
+            els.customTextInput.focus();
+        }
+
+        /**
+         * Close the Edit / Paste Text modal.
+         */
+        function closeEditModal() {
+            state.isModalOpen = false;
+            els.editModal.classList.add('hidden');
+            els.editModal.classList.remove('flex');
+        }
+
+        /**
+         * Initialize application on window load.
+         */
+        window.onload = function () {
+            // Render initial sample article
+            renderContent(SAMPLE_TITLE, SAMPLE_TEXT);
+            updateSpeedUI();
+            updatePlayPauseUI();
+            updateLoopUI();
+
+            // Logo upload, replace, and remove controls
+            const triggerLogoUpload = () => els.logoInput.click();
+            els.logoPlaceholder.addEventListener('click', triggerLogoUpload);
+            els.logoImage.addEventListener('click', triggerLogoUpload);
+            els.changeLogoBtn.addEventListener('click', triggerLogoUpload);
+
+            els.logoInput.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+
+                if (!file.type.startsWith('image/')) {
+                    showToast("Please select a valid image file", "bg-amber-400");
+                    els.logoInput.value = "";
+                    return;
+                }
+
+                if (state.logoObjectUrl) {
+                    URL.revokeObjectURL(state.logoObjectUrl);
+                }
+
+                state.logoObjectUrl = URL.createObjectURL(file);
+                els.logoImage.src = state.logoObjectUrl;
+                els.logoPlaceholder.classList.add('hidden');
+                els.logoPreviewWrapper.classList.remove('hidden');
+                els.logoPreviewWrapper.classList.add('flex');
+                els.logoInput.value = "";
+                showToast("Logo updated", "bg-emerald-400");
+            });
+
+            els.removeLogoBtn.addEventListener('click', () => {
+                if (state.logoObjectUrl) {
+                    URL.revokeObjectURL(state.logoObjectUrl);
+                    state.logoObjectUrl = null;
+                }
+                els.logoImage.src = "";
+                els.logoPreviewWrapper.classList.add('hidden');
+                els.logoPreviewWrapper.classList.remove('flex');
+                els.logoPlaceholder.classList.remove('hidden');
+                els.logoInput.value = "";
+                showToast("Logo removed", "bg-blue-400");
+            });
+
+            // Playback controls
+            els.playPauseBtn.addEventListener('click', toggleScrolling);
+
+            els.resetBtn.addEventListener('click', () => {
+                if (state.isScrolling) {
+                    pauseScrolling(null);
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                state.virtualScrollY = 0;
+                showToast("Returned to top", "bg-blue-400");
+            });
+
+            // Timing adjustment buttons
+            els.slowerBtn.addEventListener('click', () => {
+                setSpeed(state.speedPxPerSec - state.speedStep);
+            });
+
+            els.fasterBtn.addEventListener('click', () => {
+                setSpeed(state.speedPxPerSec + state.speedStep);
+            });
+
+            els.presetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const presetVal = Number(btn.dataset.preset);
+                    if (!Number.isNaN(presetVal)) {
+                        setSpeed(presetVal);
+                    }
+                });
+            });
+
+            // Loop buttons (desktop & mobile)
+            els.loopBtn.addEventListener('click', toggleLoop);
+            els.loopBtnMobile.addEventListener('click', toggleLoop);
+
+            // Edit modal controls
+            els.editBtn.addEventListener('click', openEditModal);
+            els.editBtnMobile.addEventListener('click', openEditModal);
+            els.closeModalBtn.addEventListener('click', closeEditModal);
+            els.cancelModalBtn.addEventListener('click', closeEditModal);
+
+            // Close modal when clicking backdrop
+            els.editModal.addEventListener('click', (e) => {
+                if (e.target === els.editModal) {
+                    closeEditModal();
+                }
+            });
+
+            // Apply custom text
+            els.applyTextBtn.addEventListener('click', () => {
+                const newTitle = els.customTitleInput.value.trim() || "Custom Document";
+                const rawText = els.customTextInput.value.trim();
+                if (!rawText) {
+                    showToast("Please enter some text first", "bg-amber-400");
+                    return;
+                }
+                renderContent(newTitle, rawText);
+                window.scrollTo({ top: 0, behavior: 'instant' });
+                state.virtualScrollY = 0;
+                closeEditModal();
+                showToast("Custom text applied", "bg-emerald-400");
+            });
+
+            // Restore sample article
+            els.restoreSampleBtn.addEventListener('click', () => {
+                renderContent(SAMPLE_TITLE, SAMPLE_TEXT);
+                window.scrollTo({ top: 0, behavior: 'instant' });
+                state.virtualScrollY = 0;
+                closeEditModal();
+                showToast("Sample article restored", "bg-blue-400");
+            });
+
+            // Update progress bar on any scroll
+            window.addEventListener('scroll', updateProgressBar, { passive: true });
+
+            // Gracefully pause if the user scrolls manually with mouse wheel
+            window.addEventListener('wheel', () => {
+                if (state.isScrolling) {
+                    pauseScrolling("Paused (manual scroll)", "bg-amber-400");
+                }
+            }, { passive: true });
+
+            // Keyboard shortcuts (Space to play/pause, Escape to close modal)
+            document.addEventListener('keydown', (e) => {
+                if (state.isModalOpen) {
+                    if (e.key === 'Escape') {
+                        closeEditModal();
+                    }
+                    return;
+                }
+
+                const tag = document.activeElement?.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    toggleScrolling();
+                }
+            });
+        };
+    </script>
+</body>
+</html>
